@@ -1,4 +1,3 @@
-import React from 'react'
 import { assets, dummyMessages } from '../assets/assets'
 
 const ChatWindow = () => {
