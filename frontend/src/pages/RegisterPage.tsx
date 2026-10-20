@@ -2,32 +2,35 @@ import { IoLogoWechat } from "react-icons/io5";
 import { useNavigate } from "react-router-dom";
 import { inputStyles } from "./LoginPage";
 import { useState } from "react";
+import { authClient } from "../lib/auth-client";
+import toast from "react-hot-toast";
 /* import { authClient } from "../lib/auth-client";
 import toast from "react-hot-toast"; */
 
 
 
 export default function RegisterPage() {
-  /* const [authData,setAuthData] = useState({
+  const [authData,setAuthData] = useState({
     fullname:"",
     email:"",
     password:""
-  }); */
+  });
   const [loading,setLoading] = useState(false);
   const navigate = useNavigate();
 
 
- /*  const handleChange = (e:React.ChangeEvent<HTMLInputElement>) => {
+ const handleChange = (e:React.ChangeEvent<HTMLInputElement>) => {
     const {value,name} = e.target;   
     
     setAuthData((prev) => ({
       ...prev,
       [name]:value
     }))
-  } */
+  }
 
- /*  const handleRegister = async (e:React.SubmitEvent) => {
+ const handleRegister = async (e:React.SubmitEvent) => {
     e.preventDefault();
+    //console.log(authData)
     setLoading(true)
     try {
       const {data,error} = await authClient.signUp.email({
@@ -59,8 +62,8 @@ export default function RegisterPage() {
       console.log(error)
     } finally {
       setLoading(false);
-    }
-  } */
+    } 
+  }
   return (
     <div className="min-h-screen backdrop-blur-2xl flex items-center justify-center px-4">
       <div className="w-full max-w-4xl items-center flex justify-between gap-10 max-md:flex-col">
@@ -76,7 +79,7 @@ export default function RegisterPage() {
         </div>
 
         {/* rightside */}
-        <form /* onSubmit={handleRegister} */ className="w-full max-w-sm bg-white/5 border border-white/20 rounded-xl p-6 flex flex-col gap-5 shadow-xl">
+        <form onSubmit={handleRegister} className="w-full max-w-sm bg-white/5 border border-white/20 rounded-xl p-6 flex flex-col gap-5 shadow-xl">
           <h2 className="text-2xl font-medium text-white">Register</h2>
 
           <input
@@ -85,8 +88,8 @@ export default function RegisterPage() {
             placeholder="Full Name"
             required
             className={inputStyles}
-           /*  value={authData.fullname}
-            onChange={handleChange} */
+            value={authData.fullname}
+            onChange={handleChange}
           />
           <input
             type="email"
@@ -94,8 +97,8 @@ export default function RegisterPage() {
             placeholder="Email Address"
             required
             className={inputStyles}
-            /*  value={authData.email}
-            onChange={handleChange} */
+            value={authData.email}
+            onChange={handleChange}
           />
           <input
             type="password"
@@ -103,8 +106,8 @@ export default function RegisterPage() {
             placeholder="Password"
             required
             className={inputStyles}
-             /* value={authData.password}
-            onChange={handleChange} */
+            value={authData.password}
+            onChange={handleChange}
           />
 
           <button disabled={loading} className="mt-2 bg-linear-to-r from-purple-500 to-indigo-500
