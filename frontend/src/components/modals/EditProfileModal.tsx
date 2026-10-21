@@ -1,11 +1,10 @@
 import { IoClose } from "react-icons/io5";
 import { useEditProfileStore } from "../../store/useEditProfileStore";
-import { useState } from "react";
 import AvatarUpload from "../AvatarUpload";
-
-export const inputStyles =
-  "py-3 px-2 border border-gray-500 rounded-md outline-none text-white placeholder-gray-300 bg-transparent w-full";
-
+import { useEffect, useState } from "react";
+import { inputStyles } from "../../pages/LoginPage";
+import toast from "react-hot-toast";
+import api from "../../lib/axios";
 
 export default function EditProfileModal() {
   const { isOpen, close } = useEditProfileStore();
@@ -13,9 +12,67 @@ export default function EditProfileModal() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [bio, setBio] = useState("");
   const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleProfileSetup = async (e: React.SubmitEvent) => {
+    e.preventDefault();
+
+    setLoading(true);
+
+    try {
+      const formData = new FormData();
+
+      if (bio.trim()) {
+        formData.append("bio", bio);
+      }
+      if (avatarFile) {
+        formData.append("avatar", avatarFile);
+      }
+
+      if(name){
+        formData.append("name",name);
+      }
+
+      await api.put("/profile", formData);
+
+      toast("Profile updated successfully", {
+        style: {
+          background: "#4f39f6",
+          color: "white",
+        },
+      });
+      close();
+    } catch (error) {
+      console.error("Profile update error:", error);
+      toast("Failed to update profile", {
+        style: {
+          background: "#4f39f6",
+          color: "white",
+        },
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const fetchProfile = async () => {
+      try {
+        const { data } = await api.get("/profile");
+        setBio(data.user.bio || "");
+        setAvatarPreview(data.user.image || "null");
+        setName(data.user.name || "");
+      } catch (error) {
+        console.error("Failed to fetch profile:", error);
+      }
+    };
+
+    fetchProfile();
+  }, [isOpen]);
 
   if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* backdrop */}
@@ -36,9 +93,8 @@ export default function EditProfileModal() {
           </button>
         </div>
 
-
-        {/* avatar upload */}
-         <div className="mb-6">
+        <form onSubmit={handleProfileSetup} className="space-y-6">
+          <div className="mb-6">
             <AvatarUpload
               preview={avatarPreview}
               onFileSelect={(file, preview) => {
@@ -48,7 +104,16 @@ export default function EditProfileModal() {
             />
           </div>
 
-            <textarea
+          <input
+            type="text"
+            className={inputStyles}
+            placeholder="Full Name"
+            name="fullname"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+
+          <textarea
             className={`${inputStyles} resize-none`}
             rows={3}
             placeholder="Update your bio..."
@@ -56,7 +121,7 @@ export default function EditProfileModal() {
             onChange={(e) => setBio(e.target.value)}
           />
 
-        <div className="flex gap-3 mt-6">
+          <div className="flex gap-3 mt-6">
             <button
               type="button"
               onClick={close}
@@ -66,15 +131,17 @@ export default function EditProfileModal() {
               Cancel
             </button>
             <button
+              disabled={loading}
               className="flex-1 py-3 rounded-md font-medium text-white
                        bg-linear-to-r from-purple-500 to-indigo-500
                        hover:from-purple-600 hover:to-indigo-600 transition cursor-pointer"
             >
-              Save
+              {loading ? "Saving..." : "Save"}
             </button>
           </div>
+        </form>
         {/* avatar upload */}
       </div>
-      </div>
+    </div>
   );
 }

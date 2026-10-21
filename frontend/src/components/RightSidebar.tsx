@@ -1,9 +1,21 @@
+import { useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
+import { authClient } from "../lib/auth-client";
 import { useChatStore } from "../store/useChatStore";
 
 const RightSidebar = () => {
   const { selectedUser } = useChatStore();
+  const navigate = useNavigate();
 
+  const handleSignout = async () => {
+    const { error } = await authClient.signOut();
+
+    if (error) {
+      throw error;
+    }
+
+    navigate("/");
+  };
 
   if (selectedUser) {
     return (
@@ -23,7 +35,7 @@ const RightSidebar = () => {
         <hr className="border-gray-600 my-4" />
 
         <button
-          onClick={() => {}}
+          onClick={() => handleSignout()}
           className="absolute bottom-5 left-1/2 transform -translate-x-1/2 bg-linear-to-r from-violet-500 to-indigo-500 text-white border-none text-sm font-light py-2 px-20  rounded-full cursor-pointer"
         >
           Logout
