@@ -5,9 +5,29 @@ import ChatPage from "./pages/ChatPage"
 import { Toaster } from "react-hot-toast"
 import { authClient } from "./lib/auth-client"
 import ProtectedRoutes from "./components/layout/ProtectedRoutes"
+import { useEffect } from "react"
+import { io } from "socket.io-client"
+import { useSocketStore } from "./store/useSocketStore"
 
 const App = () => {
   const { data: session } = authClient.useSession();
+  const setSocket = useSocketStore((state) => state.setSocket);
+  const user = session?.user;
+
+  useEffect(() => {
+    if (!user?.id) return;
+    //development
+    const socket = io("http://localhost:3000", {
+       withCredentials: true,
+     });
+
+    setSocket(socket);
+
+    return () => {
+      socket.disconnect();
+      setSocket(null);
+    };
+  }, [user?.id,setSocket]);
   return (
      <div
       className="bg-[url('./assets/images/background.png')] bg-cover bg-no-repeat bg-center"

@@ -4,14 +4,24 @@ import { useState } from "react";
 import Logo from "./Logo";
 import { IoSearch } from "react-icons/io5";
 import ChatUser from "./ChatUser";
-import { dummyUsers } from "../assets/assets";
+import { assets} from "../assets/assets";
 import { useEditProfileStore } from "../store/useEditProfileStore";
+import { useUsers } from "../custom-hooks/useUsers";
+import LoadingUsers from "./loading/LoadingUsers";
+import { authClient } from "../lib/auth-client";
+import { useSocketForOnlineUsers } from "../custom-hooks/useOnlineUsers";
 
 
 const LeftSidebar = () => {
   const { selectedUser } = useChatStore();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const {open} = useEditProfileStore();
+  const { open } = useEditProfileStore();
+  const [searchQuery, setSearchQuery] = useState("");
+  const { users, loading, error, retry } = useUsers(searchQuery);
+  const { data: session } = authClient.useSession();
+  const { onlineUsers } = useSocketForOnlineUsers(session?.user.id);
+  const onlineSet = new Set(onlineUsers);
+
 
   return (
     <div
@@ -35,8 +45,10 @@ const LeftSidebar = () => {
               <button
                 className="cursor-pointer text-sm"
                 onClick={
-                  ()=>{open(); 
-                  setDropdownOpen(false)}
+                  () => {
+                    open();
+                    setDropdownOpen(false)
+                  }
                 }
               >
                 Profile
@@ -57,24 +69,65 @@ const LeftSidebar = () => {
         <div className="bg-[#282142]/50 rounded-full flex items-center gap-2 py-3 px-4 mt-5">
           <IoSearch />
           <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="bg-transparent border-none text-white
                      text-sm outline-none placeholder-[#c8c8c8] flex-1"
             placeholder="Search for users..."
           />
         </div>
-      
-      <div className="py-4">
-        {dummyUsers.map((user) => {
-          return <ChatUser
-            name={user.name}
-            key={user.id}
-            avatar={user.avatar}
-            online={user.online}
-          />
-        })}
+        {loading && <LoadingUsers />}
+
+        {!loading && error && (
+          <div className="mt-8 px-4 text-center text-gray-300">
+            <p className="text-sm">Could not load users: {error}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="mt-3 text-sm text-purple-300 underline"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && users.length === 0 && (
+          <div className="flex flex-col items-center justify-center mt-16 text-center px-4 text-gray-400">
+            <div className="w-16 h-16 rounded-full bg-[#2a2443] flex items-center justify-center mb-4">
+              <IoSearch size={28} className="opacity-60" />
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-gray-300">
+                No users found
+              </p>
+              <p className="mt-1 text-xs opacity-70">
+                No results for "{searchQuery}"
+              </p>
+            </div>
+          </div>
+        )}
+
+        {!loading && users.length !== 0 && (
+          <div className="py-4">
+            {users.map((user) => {
+              const online = onlineSet.has(user.id);
+              //const activeUser = user.id === selectedUser?.id
+              return (
+                <ChatUser
+                  name={user.name}
+                  image={user.image || assets.avatar}
+                  online={online}
+                  key={user.id}
+                 //onClick={() => handleStartConversation(user)}
+                  //selected={activeUser}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
-  </div>
   )
 }
 

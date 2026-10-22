@@ -2,7 +2,7 @@ import { assets } from "../assets/assets";
 
 interface ChatUserProps {
   name: string;
-  avatar?: string;
+  image?: string;
   selected?: boolean;
   onClick?: () => void;
   online?:boolean
@@ -10,7 +10,7 @@ interface ChatUserProps {
 
 export default function ChatUser({
   name,
-  avatar,
+  image,
   selected,
   online,
   onClick,
@@ -22,7 +22,7 @@ export default function ChatUser({
     >
         <div className="flex items-center gap-3">
             <div className="relative">
-                <img src={avatar || assets.avatar} alt={name} className="w-10 h-10 rounded-full object-cover"/>
+                <img src={image || assets.avatar} alt={name} className="w-10 h-10 rounded-full object-cover"/>
 
                 <span className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-zinc-900 ${online ? "bg-green-500" : "bg-zinc-500"}`}/>
             </div>
