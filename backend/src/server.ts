@@ -4,6 +4,8 @@ import { auth } from "./lib/auth";
 import cors from "cors"
 import ProfileRoutes from "./routes/profile.route"
 import UsersRoutes from "./routes/users.route"
+import ConversationRoutes from "./routes/conversation.route"
+import MessageRoutes from "./routes/message.route"
 import { createServer } from "node:http";
 import { initSocket } from "./socket";
 
@@ -33,6 +35,8 @@ app.use(express.json())
 
 app.use("/api/profile", ProfileRoutes)
 app.use("/api/users/", UsersRoutes)
+app.use("/api/conversations",ConversationRoutes);
+app.use("/api/messages",MessageRoutes)
 
 //init socket
 initSocket(httpServer);

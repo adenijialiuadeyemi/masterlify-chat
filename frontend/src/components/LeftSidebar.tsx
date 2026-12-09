@@ -1,28 +1,63 @@
 import { BsThreeDotsVertical } from "react-icons/bs";
-import { useChatStore } from "../store/useChatStore";
-import { useState } from "react";
+import { useChatStore, type User } from "../store/useChatStore";
 import Logo from "./Logo";
+import { useState } from "react";
 import { IoSearch } from "react-icons/io5";
 import ChatUser from "./ChatUser";
-import { assets} from "../assets/assets";
 import { useEditProfileStore } from "../store/useEditProfileStore";
-import { useUsers } from "../custom-hooks/useUsers";
-import LoadingUsers from "./loading/LoadingUsers";
 import { authClient } from "../lib/auth-client";
+import { useNavigate } from "react-router-dom";
+import { useUsers } from "../custom-hooks/useUsers";
+import { assets } from "../assets/assets";
+import LoadingUsers from "./loading/LoadingUsers";
 import { useSocketForOnlineUsers } from "../custom-hooks/useOnlineUsers";
+import api from "../lib/axios";
+import toast from "react-hot-toast";
 
-
-const LeftSidebar = () => {
-  const { selectedUser } = useChatStore();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+export default function LeftSidebar() {
+  const {
+    selectedUser,
+    setConversationLoading,
+    isConversationLoading,
+    setSelectedUser,
+    setActiveConversation,
+  } = useChatStore();
   const { open } = useEditProfileStore();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { users, loading, error, retry } = useUsers(searchQuery);
+  const { users, loading } = useUsers(searchQuery);
   const { data: session } = authClient.useSession();
   const { onlineUsers } = useSocketForOnlineUsers(session?.user.id);
-  const onlineSet = new Set(onlineUsers);
+  const navigate = useNavigate();
 
+  const handleSignout = async () => {
+    const { error } = await authClient.signOut();
 
+    if (error) {
+      throw error;
+    }
+
+    navigate("/");
+  };
+
+  const handleStartConversation = async (user: User) => {
+    if(isConversationLoading) return;
+    if(selectedUser?.id === user.id) return;
+
+    setConversationLoading(true)
+
+    try {
+      const res = await api.post(`/conversations/${user.id}`);
+
+      setSelectedUser(user);
+      setActiveConversation(res.data);
+    } catch (error) {
+      console.error("Start conversation error:", error);
+      toast.error("Could not start conversation. Please try again.");
+    } finally {
+      setConversationLoading(false);
+    }
+  };
   return (
     <div
       className={`bg-[#8185B2]/10 h-full rounded-r-2xl overflow-y-scroll text-white ${selectedUser ? "max-md:hidden" : ""}`}
@@ -44,24 +79,21 @@ const LeftSidebar = () => {
             >
               <button
                 className="cursor-pointer text-sm"
-                onClick={
-                  () => {
-                    open();
-                    setDropdownOpen(false)
-                  }
-                }
+                onClick={() => {
+                  open();
+                  setDropdownOpen(false);
+                }}
               >
                 Profile
               </button>
               <hr className="my-2 border-t border-gray-500" />
               <button
                 className="cursor-pointer text-sm"
+                onClick={() => handleSignout()}
               >
                 Logout
               </button>
             </div>
-
-
           </div>
         </div>
 
@@ -77,21 +109,7 @@ const LeftSidebar = () => {
           />
         </div>
         {loading && <LoadingUsers />}
-
-        {!loading && error && (
-          <div className="mt-8 px-4 text-center text-gray-300">
-            <p className="text-sm">Could not load users: {error}</p>
-            <button
-              type="button"
-              onClick={retry}
-              className="mt-3 text-sm text-purple-300 underline"
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {!loading && !error && users.length === 0 && (
+        {!loading && users.length === 0 && (
           <div className="flex flex-col items-center justify-center mt-16 text-center px-4 text-gray-400">
             <div className="w-16 h-16 rounded-full bg-[#2a2443] flex items-center justify-center mb-4">
               <IoSearch size={28} className="opacity-60" />
@@ -111,16 +129,17 @@ const LeftSidebar = () => {
         {!loading && users.length !== 0 && (
           <div className="py-4">
             {users.map((user) => {
+              const onlineSet = new Set(onlineUsers);
               const online = onlineSet.has(user.id);
-              //const activeUser = user.id === selectedUser?.id
+              const activeUser = user.id === selectedUser?.id
               return (
                 <ChatUser
                   name={user.name}
                   image={user.image || assets.avatar}
                   online={online}
                   key={user.id}
-                 //onClick={() => handleStartConversation(user)}
-                  //selected={activeUser}
+                  onClick={() => handleStartConversation(user)}
+                  selected={activeUser}
                 />
               );
             })}
@@ -128,7 +147,5 @@ const LeftSidebar = () => {
         )}
       </div>
     </div>
-  )
+  );
 }
-
-export default LeftSidebar

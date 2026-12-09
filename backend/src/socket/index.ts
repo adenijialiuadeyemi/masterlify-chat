@@ -2,6 +2,7 @@ import { Server as httpServer } from "http";
 import { Server } from "socket.io";
 import { fromNodeHeaders } from "better-auth/node";
 import { auth } from "../lib/auth";
+import { prisma } from "../lib/prisma";
 
 export let io: Server;
 
@@ -15,60 +16,79 @@ export function initSocket(server: httpServer) {
     },
   });
 
-  io.on("connection", async (socket) => {
-    console.log("Socket connected", socket.id);
-    let userId: string | undefined;
-
-    socket.on("onlineUsers:request", () => {
-      if (userId) {
-        socket.emit("onlineUsers", Array.from(onlineUsers.keys()));
-      }
-    });
-
+  io.use(async (socket, next) => {
     try {
       const session = await auth.api.getSession({
         headers: fromNodeHeaders(socket.handshake.headers),
       });
 
       if (!session) {
-        socket.disconnect();
+        next(new Error("Unauthorized"));
         return;
       }
 
-      const authenticatedUserId = session.user.id;
-      userId = authenticatedUserId;
-
-      const userSockets =
-        onlineUsers.get(authenticatedUserId) ?? new Set<string>();
-      userSockets.add(socket.id);
-      onlineUsers.set(authenticatedUserId, userSockets);
-
-      io.emit("onlineUsers", Array.from(onlineUsers.keys()));
-
-      socket.on("disconnect", () => {
-        const connectedSockets = onlineUsers.get(authenticatedUserId);
-        connectedSockets?.delete(socket.id);
-
-        if (connectedSockets?.size === 0) {
-          onlineUsers.delete(authenticatedUserId);
-          io.emit("onlineUsers", Array.from(onlineUsers.keys()));
-        }
-      });
-
-      //joins a conversation room
-      socket.on("conversation:join", (conversationId: string) => {
-        socket.join(conversationId);
-        console.log("User joined the room:", conversationId);
-      });
-
-      //leaves a conversation
-      socket.on("conversation:leave", (conversationId: string) => {
-        socket.leave(conversationId);
-        console.log("User left the room:", conversationId);
-      });
+      socket.data.userId = session.user.id;
+      next();
     } catch (error) {
       console.error("Socket auth error:", error);
-      socket.disconnect();
+      next(new Error("Socket authentication failed"));
     }
+  });
+
+  io.on("connection", (socket) => {
+    console.log("Socket connected", socket.id);
+    const userId = socket.data.userId as string;
+
+    socket.on("onlineUsers:request", () => {
+      socket.emit("onlineUsers", Array.from(onlineUsers.keys()));
+    });
+
+    const userSockets = onlineUsers.get(userId) ?? new Set<string>();
+    userSockets.add(socket.id);
+    onlineUsers.set(userId, userSockets);
+
+    io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+
+    socket.on("disconnect", () => {
+      const connectedSockets = onlineUsers.get(userId);
+      connectedSockets?.delete(socket.id);
+
+      if (connectedSockets?.size === 0) {
+        onlineUsers.delete(userId);
+        io.emit("onlineUsers", Array.from(onlineUsers.keys()));
+      }
+    });
+
+    socket.on("conversation:join", async (conversationId: string) => {
+      if (typeof conversationId !== "string" || !conversationId) return;
+
+      socket.data.activeConversationId = conversationId;
+
+      try {
+        const conversation = await prisma.conversation.findFirst({
+          where: {
+            id: conversationId,
+            participants: { some: { id: userId } },
+          },
+          select: { id: true },
+        });
+
+        if (
+          conversation &&
+          socket.data.activeConversationId === conversationId
+        ) {
+          await socket.join(conversationId);
+        }
+      } catch (error) {
+        console.error("Conversation room join error:", error);
+      }
+    });
+
+    socket.on("conversation:leave", (conversationId: string) => {
+      if (socket.data.activeConversationId === conversationId) {
+        socket.data.activeConversationId = undefined;
+      }
+      socket.leave(conversationId);
+    });
   });
 }
