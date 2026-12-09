@@ -8,6 +8,7 @@ import ProtectedRoutes from "./components/layout/ProtectedRoutes"
 import { useEffect } from "react"
 import { io } from "socket.io-client"
 import { useSocketStore } from "./store/useSocketStore"
+import { API_URL } from "./lib/config"
 
 const App = () => {
   const { data: session } = authClient.useSession();
@@ -17,7 +18,7 @@ const App = () => {
   useEffect(() => {
     if (!user?.id) return;
     //development
-    const socket = io("http://localhost:3000", {
+    const socket = io(API_URL, {
        withCredentials: true,
      });
 
