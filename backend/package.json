@@ -7,7 +7,7 @@
     "dev": "concurrently \"pnpm run dev:server\" \"pnpm --dir ../frontend dev\"",
     "dev:server": "nodemon",
     "build": "prisma generate && pnpm --dir ../frontend build && tsc",
-    "start": "node dist/server.js"
+    "start": "tsx src/server.ts"
   },
   "keywords": [],
   "author": "",
