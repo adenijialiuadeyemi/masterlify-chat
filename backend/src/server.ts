@@ -26,8 +26,8 @@ app.use(
 
 
 //health check
-app.get("/", (_req: Request, res: Response) => {
-res.send("server is running fine");
+app.get("/api/health", (_req: Request, res: Response) => {
+  res.send("server is running fine");
 });
 
 app.all('/api/auth/*splat', toNodeHandler(auth));
