@@ -8,6 +8,7 @@ import ConversationRoutes from "./routes/conversation.route"
 import MessageRoutes from "./routes/message.route"
 import { createServer } from "node:http";
 import { initSocket } from "./socket";
+import path from "node:path";
 
 const app = express();
 const httpServer = createServer(app);
@@ -40,6 +41,13 @@ app.use("/api/messages",MessageRoutes)
 
 //init socket
 initSocket(httpServer);
+
+//production code
+app.use(express.static(path.join(__dirname,"../../frontend/dist")));
+
+app.get("*splat",(_,res) => {
+  res.sendFile(path.resolve(__dirname,"../../frontend/dist/index.html"))
+})
 
 httpServer.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
